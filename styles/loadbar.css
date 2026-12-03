@@ -1,7 +1,7 @@
 /* Loader bar */
 
 @-moz-document url-prefix("chrome:") {
-  :root {
+  :root:where(:not([zen-little-window])) {
     --blended-addressbar-loadbar-progress: 0%;
     --blended-addressbar-dynamic-loadbar-color: var(--zen-tab-header-foreground, var(--blended-addressbar-page-loadbar-foreground, var(--blended-addressbar-loadbar-static-color, var(--zen-primary-color))));
     --blended-addressbar-loadbar-right-radius: 0px;
@@ -17,38 +17,38 @@
   }
 
   @media (-moz-bool-pref: "uc.loadbar.roundedcorner") {
-    :root {
+    :root:where(:not([zen-little-window])) {
       --blended-addressbar-loadbar-right-radius: var(--blended-addressbar-loadbar-height, 2px);
     }
   }
 
   @media (-moz-bool-pref: "uc.blended-addressbar.frame-padding.disabled") {
-    :root:not([zen-single-toolbar="true"]) {
+    :root:not([zen-single-toolbar="true"]):where(:not([zen-little-window])) {
       --blended-addressbar-loadbar-edge-top-offset: var(--blended-addressbar-loadbar-height, 2px);
     }
   }
 
-  :root:has(#zen-loading-progress-bar[long-load="false"]) {
+  :root:has(#zen-loading-progress-bar[long-load="false"]):where(:not([zen-little-window])) {
     --blended-addressbar-loadbar-progress: 45%;
   }
 
-  :root:has(#zen-loading-progress-bar[long-load="true"]) {
+  :root:has(#zen-loading-progress-bar[long-load="true"]):where(:not([zen-little-window])) {
     --blended-addressbar-loadbar-progress: 85%;
   }
 
-  :root:has(.tabbrowser-tab[selected][busy]) {
+  :root:has(.tabbrowser-tab[selected][busy]):where(:not([zen-little-window])) {
     --blended-addressbar-loadbar-progress: 15%;
   }
 
-  :root:has(.tabbrowser-tab[selected][busy][pendingicon]) {
+  :root:has(.tabbrowser-tab[selected][busy][pendingicon]):where(:not([zen-little-window])) {
     --blended-addressbar-loadbar-progress: 45%;
   }
 
-  :root:has(.tabbrowser-tab[selected][busy][pendingicon][progress]) {
+  :root:has(.tabbrowser-tab[selected][busy][pendingicon][progress]):where(:not([zen-little-window])) {
     --blended-addressbar-loadbar-progress: 85%;
   }
 
-  :root:has(.tabbrowser-tab[selected][busy][progress]) {
+  :root:has(.tabbrowser-tab[selected][busy][progress]):where(:not([zen-little-window])) {
     --blended-addressbar-loadbar-progress: 95%;
   }
 
@@ -332,7 +332,7 @@
     }
   }
 
-  :root[inDOMFullscreen="true"] #zen-loading-progress-bar {
+  :root[inDOMFullscreen="true"]:where(:not([zen-little-window])) #zen-loading-progress-bar {
     display: none !important;
   }
 

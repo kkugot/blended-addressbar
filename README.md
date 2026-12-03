@@ -25,6 +25,8 @@ Blended Addressbar is a Zen Browser mod that adds a compact, page-aware browser 
 
 Supported Zen layouts: **Only Sidebar**, **Sidebar and Top Toolbar**, and **Collapsed Sidebar**. Only Sidebar keeps Zen's native sidebar addressbar while the frame, window tint, split view, compact mode, and loading bar remain supported. Visual validation is still recommended after Zen updates because browser chrome selectors can change.
 
+Little Zen blends the toolbar and window controls with the page, keeps the native frame and loading indicator, and aligns the URL to the left. Drag the top strip or the idle addressbar to move the window.
+
 ## Split addresses
 
 In dual-toolbar layouts, each split pane shows a field styled like the native addressbar, with copy URL, site settings/extensions and reload/stop controls. Click the address, or focus it with Tab and press Enter, to select that pane and open Zen’s real editor over the field. Cmd/Ctrl+L opens that same editor over the selected pane. Suggestions, paste, selection and navigation remain native. Hover to see the full URL. Reload/stop controls its own pane without changing the selected tab.

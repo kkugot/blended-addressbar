@@ -1,7 +1,7 @@
 @import "styles/loadbar.css";
 @import "styles/header-chrome.css";
 
-:root {
+:root:where(:not([zen-little-window])) {
     --blended-addressbar-frame-gap: var(--zen-element-separation);
     --blended-addressbar-pane-inner-highlight: inset 0 0 0 0px transparent;
     --blended-addressbar-frame-radius: 14px;
@@ -61,7 +61,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:where(:not([zen-little-window])) {
         --blended-addressbar-frame-shadow-standard:
             0 6px 18px rgba(0, 0, 0, 0.34),
             0 1px 5px rgba(0, 0, 0, 0.30);
@@ -72,7 +72,7 @@
 }
 
 /* Bookmark folder popups keep the native system menu palette. */
-menupopup[placespopup="true"] {
+:where(:root:not([zen-little-window])) menupopup[placespopup="true"] {
     background: Menu !important;
     background-color: Menu !important;
     --panel-background: Menu !important;
@@ -96,7 +96,7 @@ menupopup[placespopup="true"] {
     transition: none !important;
 }
 
-menupopup[placespopup="true"]::part(content) {
+:where(:root:not([zen-little-window])) menupopup[placespopup="true"]::part(content) {
     background: Menu !important;
     background-color: Menu !important;
     color: MenuText !important;
@@ -106,7 +106,7 @@ menupopup[placespopup="true"]::part(content) {
     transition: none !important;
 }
 
-menupopup[placespopup="true"] :is(menu, menuitem, .menu-iconic, .menuitem-iconic, .menu-iconic-text, .menuitem-iconic-text, .menu-text, .menuitem-text, .bookmark-item) {
+:where(:root:not([zen-little-window])) menupopup[placespopup="true"] :is(menu, menuitem, .menu-iconic, .menuitem-iconic, .menu-iconic-text, .menuitem-iconic-text, .menu-text, .menuitem-text, .bookmark-item) {
     color: MenuText !important;
     fill: currentColor !important;
     stroke: currentColor !important;
@@ -115,14 +115,14 @@ menupopup[placespopup="true"] :is(menu, menuitem, .menu-iconic, .menuitem-iconic
     --toolbar-color: MenuText;
 }
 
-menupopup[placespopup="true"] .menu-icon {
+:where(:root:not([zen-little-window])) menupopup[placespopup="true"] .menu-icon {
     color: MenuText !important;
     fill: MenuText !important;
     stroke: MenuText !important;
     -moz-context-properties: fill, fill-opacity !important;
 }
 
-menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled], [disabled="true"]) {
+:where(:root:not([zen-little-window])) menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled], [disabled="true"]) {
     color: GrayText !important;
     fill: currentColor !important;
     stroke: currentColor !important;
@@ -131,12 +131,12 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 
 /* URL bar */
 
-#navigator-toolbox[zen-sidebar-expanded="true"] {
+:where(:root:not([zen-little-window])) #navigator-toolbox[zen-sidebar-expanded="true"] {
     padding-top: 2px !important;
 }
 
 /* Dual-toolbar addressbar */
-:root:not([zen-single-toolbar="true"]) {
+:root:not([zen-single-toolbar="true"]):where(:not([zen-little-window])) {
 
     /* Wrapper */
 
@@ -420,13 +420,13 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 /* Browser surface shared by both toolbar layouts. */
-#tabbrowser-tabpanels,
-#tabbrowser-tabbox {
+:where(:root:not([zen-little-window])) #tabbrowser-tabpanels,
+:where(:root:not([zen-little-window])) #tabbrowser-tabbox {
     overflow: hidden;
 }
 
 #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
-    :root:not([zen-no-padding="true"]) &:not(.zen-glance-overlay) {
+    :root:not([zen-no-padding="true"]):where(:not([zen-little-window])) &:not(.zen-glance-overlay) {
         --blended-addressbar-split-radius-top-left: 0px;
         --blended-addressbar-split-radius-top-right: 0px;
         --blended-addressbar-split-radius-bottom-right: 0px;
@@ -440,7 +440,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
     }
 }
 
-#tabbrowser-tabpanels > .browserSidebarContainer:not(.zen-glance-overlay) {
+:where(:root:not([zen-little-window])) #tabbrowser-tabpanels > .browserSidebarContainer:not(.zen-glance-overlay) {
     --zen-native-inner-radius:
         var(--blended-addressbar-split-radius-top-left)
         var(--blended-addressbar-split-radius-top-right)
@@ -448,19 +448,19 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
         var(--blended-addressbar-split-radius-bottom-left) !important;
 }
 
-.browserSidebarContainer.zen-glance-background.deck-selected {
+:where(:root:not([zen-little-window])) .browserSidebarContainer.zen-glance-background.deck-selected {
     transform: scale(1) !important;
 }
 
-.zen-glance-overlay .browserContainer {
+:where(:root:not([zen-little-window])) .zen-glance-overlay .browserContainer {
     height: 98% !important;
 }
 
-#sidebar-box {
+:where(:root:not([zen-little-window])) #sidebar-box {
     border-radius: 0 !important;
 }
 
-:root:is([inDOMFullscreen="true"], [inFullscreen="true"], [macOSNativeFullscreen], [zen-no-padding="true"])
+:root:is([inDOMFullscreen="true"], [inFullscreen="true"], [macOSNativeFullscreen], [zen-no-padding="true"]):where(:not([zen-little-window]))
     #tabbrowser-tabpanels > .browserSidebarContainer:not(.zen-glance-overlay) {
     --blended-addressbar-split-radius-top-left: 0px;
     --blended-addressbar-split-radius-top-right: 0px;
@@ -470,12 +470,12 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 /* Single-toolbar mode keeps Zen's sidebar addressbar native. */
-:root[zen-single-toolbar="true"]:not([customizing]) #zen-appcontent-navbar-wrapper:has(#PersonalToolbar[collapsed]) {
+:root[zen-single-toolbar="true"]:not([customizing]):where(:not([zen-little-window])) #zen-appcontent-navbar-wrapper:has(#PersonalToolbar[collapsed]) {
     min-height: 0 !important;
     height: 0 !important;
 }
 
-:root[zen-single-toolbar="true"] {
+:root[zen-single-toolbar="true"]:where(:not([zen-little-window])) {
     --blended-addressbar-bookmarks-height: var(--zen-toolbar-height, 38px);
     --blended-addressbar-bookmarks-hide-delay: 600ms;
 
@@ -608,7 +608,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 @media (-moz-bool-pref: "uc.blended-addressbar.single-toolbar.bookmarks-always-visible") {
-    :root[zen-single-toolbar="true"]:not(:is([inDOMFullscreen="true"], [inFullscreen="true"], [macOSNativeFullscreen], [zen-no-padding="true"]))
+    :root[zen-single-toolbar="true"]:not(:is([inDOMFullscreen="true"], [inFullscreen="true"], [macOSNativeFullscreen], [zen-no-padding="true"])):where(:not([zen-little-window]))
         #zen-appcontent-navbar-wrapper:has(#PersonalToolbar:not([hidden]):not([collapsed])) {
         height: var(--blended-addressbar-bookmarks-height) !important;
         min-height: var(--blended-addressbar-bookmarks-height) !important;
@@ -618,7 +618,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
         transition-delay: 0s !important;
     }
 
-    :root[zen-single-toolbar="true"]:not(:is([inDOMFullscreen="true"], [inFullscreen="true"], [macOSNativeFullscreen], [zen-no-padding="true"]))
+    :root[zen-single-toolbar="true"]:not(:is([inDOMFullscreen="true"], [inFullscreen="true"], [macOSNativeFullscreen], [zen-no-padding="true"])):where(:not([zen-little-window]))
         #zen-appcontent-navbar-wrapper:has(#PersonalToolbar:not([hidden]):not([collapsed]))
         + #zen-tabbox-wrapper {
         padding-top: var(--blended-addressbar-bookmarks-height) !important;
@@ -627,7 +627,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 @media (-moz-platform: macos) {
-    :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"])
+    :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]):where(:not([zen-little-window]))
         #nav-bar > .titlebar-buttonbox-container {
         position: fixed;
         inset-inline-start: 0;
@@ -686,20 +686,20 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
         }
     }
 
-    :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]):not([sizemode="maximized"], [sizemode="fullscreen"])
+    :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]):not([sizemode="maximized"], [sizemode="fullscreen"]):where(:not([zen-little-window]))
         #nav-bar > .titlebar-buttonbox-container .titlebar-restore,
-    :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]):is([sizemode="maximized"], [sizemode="fullscreen"])
+    :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]):is([sizemode="maximized"], [sizemode="fullscreen"]):where(:not([zen-little-window]))
         #nav-bar > .titlebar-buttonbox-container .titlebar-max {
         display: none !important;
     }
 
     @media -moz-pref("zen.widget.mac.mono-window-controls") {
-        :root:not([window-modal-open="true"]):not([zen-single-toolbar="true"]) .titlebar-buttonbox-container {
+        :root:not([window-modal-open="true"]):not([zen-single-toolbar="true"]):where(:not([zen-little-window])) .titlebar-buttonbox-container {
             color: var(--zen-tab-header-foreground, inherit) !important;
             --zen-toolbar-element-bg: color-mix(in srgb, currentColor 14%, transparent) !important;
         }
 
-        :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"])
+        :root:not([zen-single-toolbar="true"]):not([zen-sidebar-expanded="true"]):not([zen-compact-mode="true"]):where(:not([zen-little-window]))
             #nav-bar > .titlebar-buttonbox-container {
             background-image: none !important;
 
@@ -715,12 +715,12 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
     }
 }
 
-#zen-browser-background::before {
+:where(:root:not([zen-little-window])) #zen-browser-background::before {
     background: linear-gradient(var(--blended-addressbar-window-tint-background, transparent), var(--blended-addressbar-window-tint-background, transparent)), var(--zen-main-browser-background-old) !important;
     background-blend-mode: normal !important;
 }
 
-#zen-browser-background::after {
+:where(:root:not([zen-little-window])) #zen-browser-background::after {
     background: linear-gradient(var(--blended-addressbar-window-tint-background, transparent), var(--blended-addressbar-window-tint-background, transparent)), var(--zen-main-browser-background) !important;
     background-blend-mode: normal !important;
 }
@@ -730,7 +730,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 /* Clip the page and its inner-shadow layer with one shared boundary. */
-:root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels[zen-split-view="true"] > .browserSidebarContainer[zen-split="true"]:not(.zen-glance-overlay) > .browserContainer {
+:root:not([inDOMFullscreen="true"]):where(:not([zen-little-window])) #tabbrowser-tabpanels[zen-split-view="true"] > .browserSidebarContainer[zen-split="true"]:not(.zen-glance-overlay) > .browserContainer {
     position: absolute !important;
     inset: var(--blended-addressbar-pane-clip-inset, 0) !important;
     border-radius: var(--blended-addressbar-pane-clip-radius, 0) !important;
@@ -750,7 +750,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
     }
 }
 
-:root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels[zen-split-view="true"] > .browserSidebarContainer[zen-split="true"].deck-selected:not(.zen-glance-overlay) {
+:root:not([inDOMFullscreen="true"]):where(:not([zen-little-window])) #tabbrowser-tabpanels[zen-split-view="true"] > .browserSidebarContainer[zen-split="true"].deck-selected:not(.zen-glance-overlay) {
     outline: none !important;
 
     > .browserContainer > .blended-addressbar-pane-highlight {
@@ -762,7 +762,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 
 /* Share the native browserstack grid cell; the stack's margin reserves the row.
    Browser, notification, findbar and DevTools nodes retain their native parents. */
-:root:not([zen-single-toolbar="true"]):not([inDOMFullscreen="true"]):not([inFullscreen="true"])
+:root:not([zen-single-toolbar="true"]):not([inDOMFullscreen="true"]):not([inFullscreen="true"]):where(:not([zen-little-window]))
 #tabbrowser-tabpanels[zen-split-view="true"] > .browserSidebarContainer[zen-split="true"]:not(.zen-glance-overlay)
 > .browserContainer:has(> .blended-addressbar-pane-bar) {
     --blended-addressbar-pane-bar-height: calc(var(--blended-addressbar-native-height, 36px) + 6px);
@@ -998,7 +998,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 
 /* Compensate the panes' trailing margin inside the page area, not beyond the
    right sidebar. Keep the sidebar splitter's own spacing and hit target. */
-:root:not([inDOMFullscreen="true"])
+:root:not([inDOMFullscreen="true"]):where(:not([zen-little-window]))
 #tabbrowser-tabbox[zen-split-view="true"][sidebar-panel-open][sidebar-positionend] {
     margin-right: 0 !important;
 
@@ -1008,7 +1008,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 /* One effective spacing value for the frame, splits and sidebar boundary. */
-:root:not([inDOMFullscreen="true"]) #tabbrowser-tabbox {
+:root:not([inDOMFullscreen="true"]):where(:not([zen-little-window])) #tabbrowser-tabbox {
     --zen-split-row-gap: var(--blended-addressbar-frame-gap) !important;
     --zen-split-column-gap: var(--blended-addressbar-frame-gap) !important;
     --blended-addressbar-resize-hit-size: max(6px, var(--blended-addressbar-frame-gap));
@@ -1024,7 +1024,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
     }
 }
 
-:root:not([inDOMFullscreen="true"]) #tabbrowser-tabbox[sidebar-panel-open] {
+:root:not([inDOMFullscreen="true"]):where(:not([zen-little-window])) #tabbrowser-tabbox[sidebar-panel-open] {
     column-gap: 0 !important;
 
     > #sidebar-splitter {
@@ -1037,11 +1037,11 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 
 /* Native split percentages describe the page area, not the adjacent sidebar. */
 @supports (width: anchor-size(--blended-split-panels width)) {
-    #tabbrowser-tabpanels[zen-split-view="true"] {
+    :where(:root:not([zen-little-window])) #tabbrowser-tabpanels[zen-split-view="true"] {
         anchor-name: --blended-split-panels;
     }
 
-    #tabbrowser-tabbox[zen-split-view="true"] > #zen-splitview-overlay-wrapper {
+    :where(:root:not([zen-little-window])) #tabbrowser-tabbox[zen-split-view="true"] > #zen-splitview-overlay-wrapper {
         left: anchor(--blended-split-panels left) !important;
         right: auto !important;
         width: anchor-size(--blended-split-panels width) !important;
@@ -1049,7 +1049,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :root {
+    :root:where(:not([zen-little-window])) {
         --blended-addressbar-color-transition: 0ms linear !important;
     }
 
@@ -1059,7 +1059,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
 }
 
 /* Frame the sidebar like a passive pane. */
-:root:not([inDOMFullscreen="true"]) #tabbrowser-tabbox > #sidebar-box[sidebar-panel-open]:not([hidden]) {
+:root:not([inDOMFullscreen="true"]):where(:not([zen-little-window])) #tabbrowser-tabbox > #sidebar-box[sidebar-panel-open]:not([hidden]) {
     --blended-addressbar-sidebar-top-radius: 0px;
     position: relative;
     border-radius: var(--blended-addressbar-sidebar-top-radius) 0 0 var(--blended-addressbar-frame-radius) !important;
@@ -1084,7 +1084,7 @@ menupopup[placespopup="true"] :is(menu, menuitem, .bookmark-item):is([disabled],
     }
 }
 
-:root:not([inDOMFullscreen="true"]) #tabbrowser-tabbox[zen-split-view="true"] > #sidebar-box[sidebar-panel-open]:not([hidden]) {
+:root:not([inDOMFullscreen="true"]):where(:not([zen-little-window])) #tabbrowser-tabbox[zen-split-view="true"] > #sidebar-box[sidebar-panel-open]:not([hidden]) {
     --blended-addressbar-sidebar-top-radius: var(--blended-addressbar-frame-radius);
 
     &::after {

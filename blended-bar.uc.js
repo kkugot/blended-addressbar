@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           Blended Addressbar
 // @description    Adaptive header color for Zen URL bar
-// @version        1.8.0
+// @version        1.8.1
 // ==/UserScript==
 
 (() => {
@@ -69,6 +69,7 @@
     'data-blended-addressbar-native-theme-reason'
   ]);
   const chromeDoc = document;
+  const isLittleZen = chromeDoc.documentElement.hasAttribute('zen-little-window');
   let themeCache = new WeakMap();
   let pageThemeCache = new Map();
   let persistentThemeListeners = new WeakMap();
@@ -374,7 +375,7 @@
 
     lastAppliedTheme = theme;
     setVar(theme.bg, theme.fg);
-    applyNativeZenTheme(theme, reason);
+    if (!isLittleZen) applyNativeZenTheme(theme, reason);
     setPageLoadbarColors(theme);
 
     if (!DEBUG_THEME) return;
@@ -993,6 +994,7 @@
   }
 
   function setPageLoadbarColors(theme) {
+    if (isLittleZen) return;
     const rootStyle = chromeDoc.documentElement.style;
     if (hasVisibleColor(theme?.bg)) {
       setStylePropertyIfChanged(rootStyle, '--blended-addressbar-page-loadbar-background', theme.bg);
@@ -3355,7 +3357,7 @@
   }
 
   function renderLoadProgress() {
-    if (addressbarEnhancementsDisposed) return;
+    if (isLittleZen || addressbarEnhancementsDisposed) return;
     paintLoadProgress(chromeDoc.getElementById('urlbar'), loadbarStates.get(gBrowser.selectedBrowser));
     for (const [browser, record] of splitAddressbars.bars) {
       paintLoadProgress(record.field, loadbarStates.get(browser));
@@ -3363,7 +3365,7 @@
   }
 
   function trackLoadProgress(browser, phase, fraction) {
-    if (addressbarEnhancementsDisposed) return;
+    if (isLittleZen || addressbarEnhancementsDisposed) return;
     let state = loadbarStates.get(browser);
     if (phase === 'start') {
       state = createLoadProgress();
@@ -3459,7 +3461,7 @@
   }
 
   function scheduleSplitAddressbars() {
-    if (addressbarEnhancementsDisposed) return;
+    if (isLittleZen || addressbarEnhancementsDisposed) return;
     if (!splitRefreshTimer) splitRefreshTimer = setTimeout(refreshSplitAddressbars, 0);
   }
 
@@ -3515,22 +3517,24 @@
       return;
     }
 
-    applyFramePrefs();
-    observeFramePrefs();
-    applyLoadbarPrefs();
-    observeLoadbarPrefs();
-    observeNativeZenThemePrefs();
-    observeSplitAddressbars();
+    if (!isLittleZen) {
+      applyFramePrefs();
+      observeFramePrefs();
+      applyLoadbarPrefs();
+      observeLoadbarPrefs();
+      observeNativeZenThemePrefs();
+      observeSplitAddressbars();
+    }
 
     gBrowser.tabContainer.addEventListener('TabSelect', () => {
       chromeDoc.documentElement.removeAttribute('data-blended-addressbar-color-loading');
       resetThemeArbitration(getBrowserHref(gBrowser.selectedBrowser));
       scheduleSplitAddressbars();
-      positionSplitEditor();
+      if (!isLittleZen) positionSplitEditor();
       ensureLoadProgress(gBrowser.selectedBrowser);
       renderLoadProgress();
       observeViewportThemeTarget();
-      schedulePaneCornerRadiiUpdate();
+      if (!isLittleZen) schedulePaneCornerRadiiUpdate();
       handleZenBoostStateChange();
       scheduleActiveUpdate({ reason: 'tab-select', keepCachedTheme: true });
     });
@@ -3556,7 +3560,7 @@
       } catch {}
 
       window.addEventListener('resize', scheduleViewportThemeUpdate);
-      window.addEventListener('resize', schedulePaneCornerRadiiUpdate);
+      if (!isLittleZen) window.addEventListener('resize', schedulePaneCornerRadiiUpdate);
       if (typeof addUnloadListener === 'function') {
         addUnloadListener(() => {
           try {
@@ -3570,8 +3574,10 @@
             if (scheduledActiveUpdateRaf) cancelAnimationFrame(scheduledActiveUpdateRaf);
           } catch {}
           if (viewportResizeObserver) viewportResizeObserver.disconnect();
-          cleanupAddressbarEnhancements();
-          cleanupPaneCornerRadii();
+          if (!isLittleZen) {
+            cleanupAddressbarEnhancements();
+            cleanupPaneCornerRadii();
+          }
           if (zenBoostMutationObserver) zenBoostMutationObserver.disconnect();
           stopLoadingThemeTracking();
           clearPendingThemeCandidate();
@@ -3580,7 +3586,7 @@
       }
     } catch {}
     observeViewportThemeTarget();
-    observePaneCornerRadii();
+    if (!isLittleZen) observePaneCornerRadii();
     observeZenBoostState();
 
     const pl = {
@@ -3599,7 +3605,7 @@
           if (flags & sameDocumentFlag) return;
           const active = gBrowser.selectedBrowser;
           const isTop = webProgress && webProgress.isTopLevel;
-          if (isTop) schedulePaneCornerRadiiUpdate();
+          if (isTop && !isLittleZen) schedulePaneCornerRadiiUpdate();
           const matches = browserArg === active;
           if (isTop && matches) {
             startLoadingThemeTracking(browserArg);
@@ -3619,7 +3625,7 @@
         try {
           const active = gBrowser.selectedBrowser;
           const isTop = webProgress && webProgress.isTopLevel;
-          if (isTop) schedulePaneCornerRadiiUpdate();
+          if (isTop && !isLittleZen) schedulePaneCornerRadiiUpdate();
           const matches = browserArg === active;
           if (!isTop) return;
           const progressFlags = Ci.nsIWebProgressListener;
@@ -3664,13 +3670,13 @@
     };
     try { gBrowser.addTabsProgressListener(pl); } catch {}
     const cleanup = () => {
-      cleanupAddressbarEnhancements();
+      if (!isLittleZen) cleanupAddressbarEnhancements();
       try { gBrowser.removeTabsProgressListener(pl); } catch {}
     };
     window.addEventListener('unload', cleanup, { once: true });
     if (typeof addUnloadListener === 'function') addUnloadListener(cleanup);
 
-    schedulePaneCornerRadiiUpdate();
+    if (!isLittleZen) schedulePaneCornerRadiiUpdate();
     ensureLoadProgress(gBrowser.selectedBrowser);
     void updateActive({ reason: 'init' });
   }

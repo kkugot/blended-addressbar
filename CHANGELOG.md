@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1 - 2026-12-03
+
+- Blend Little Zen's toolbar and window controls with the page, keep its native spacing, align the URL left, and make the top strip and idle addressbar draggable.
+- Smooth Little Zen's monochrome window controls on macOS.
+- Match the outlined address field and the transparent Open in Space button in Little Zen. Both use the same height and adapt to the toolbar color.
+
 ## 1.8.0 - 2026-11-23
 
 - Reuse cached page colors across URLs in the same first path segment, or fall back to the most recently used color from the same origin. Fresh page colors replace these temporary colors.

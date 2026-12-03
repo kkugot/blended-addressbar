@@ -1,4 +1,4 @@
-:root:not([zen-single-toolbar="true"]) {
+:root:not([zen-single-toolbar="true"]):where(:not([zen-little-window])) {
     #navigator-toolbox[tabs-hidden],
     &:has(#navigator-toolbox[tabs-hidden]) #zen-sidebar-top-buttons-customization-target {
         --blended-addressbar-header-chrome-foreground: var(--zen-tab-header-foreground, currentColor);
@@ -61,5 +61,100 @@
             fill: currentColor !important;
             --toolbarbutton-icon-fill: currentColor;
         }
+    }
+}
+
+:root[zen-little-window]:not([zen-little-window-urlbar-only]) {
+    #zen-appcontent-navbar-wrapper {
+        background-color: var(--zen-tab-header-background, transparent);
+        -moz-window-dragging: drag;
+    }
+
+    #nav-bar {
+        --toolbox-textcolor: var(--zen-tab-header-foreground, var(--toolbar-color));
+        --toolbarbutton-icon-fill: var(--toolbox-textcolor);
+        --blended-addressbar-little-control-height: calc(var(--zen-toolbar-height) - 2 * var(--zen-space-6));
+        color: var(--toolbox-textcolor);
+    }
+
+    .titlebar-buttonbox-container {
+        --zen-toolbar-element-bg: color-mix(in srgb, currentColor 60%, transparent);
+        color: var(--toolbox-textcolor) !important;
+    }
+
+    @media (-moz-platform: macos) and -moz-pref("zen.widget.mac.mono-window-controls") {
+        &:not([window-modal-open="true"]) #nav-bar > .titlebar-buttonbox-container {
+            background-image: radial-gradient(
+                circle,
+                var(--zen-toolbar-element-bg) calc(var(--zen-traffic-light-size) - 0.5px),
+                transparent calc(var(--zen-traffic-light-size) + 0.5px)
+            ) !important;
+
+            &[zen-has-hover="true"] {
+                background-image: none !important;
+            }
+        }
+    }
+
+    #back-button,
+    #urlbar:not([focused], [breakout-extend], [open]) :is(#zen-site-data-icon-button:not([boosting]), #zen-copy-url-button) {
+        color: var(--toolbox-textcolor) !important;
+        --toolbarbutton-icon-fill: currentColor !important;
+    }
+
+    #urlbar:not([breakout-extend]) .urlbar-input {
+        /* Let the controls reserve their own width without increasing the row height. */
+        position: static !important;
+        line-height: var(--urlbar-basic-component-size) !important;
+        padding-inline: var(--zen-space-4) !important;
+        text-align: start !important;
+    }
+
+    #urlbar:not([focused], [breakout-extend], [open]) {
+        --zen-toolbar-element-bg: transparent;
+        --zen-toolbar-element-bg-hover: color-mix(in srgb, currentColor 12%, transparent);
+        --toolbar-field-color: var(--toolbox-textcolor);
+        color: var(--toolbox-textcolor);
+        -moz-window-dragging: drag;
+
+        .urlbar-input {
+            color: var(--toolbox-textcolor) !important;
+            -moz-window-dragging: drag !important;
+        }
+
+        > .urlbar-background {
+            box-sizing: border-box;
+            height: var(--blended-addressbar-little-control-height);
+            margin-block: auto !important;
+            border: 1px solid color-mix(in srgb, var(--toolbox-textcolor, currentColor) 10%, transparent) !important;
+            border-radius: var(--zen-border-radius-10);
+        }
+    }
+
+    #zen-little-window-open-in-space {
+        --zen-little-window-open-background: transparent;
+        --zen-little-window-open-color: var(--toolbox-textcolor);
+        --zen-little-window-open-muted-color: var(--zen-little-window-open-color);
+        --zen-little-window-open-space-color: var(--zen-little-window-open-color);
+        --zen-little-window-open-shortcut-color: var(--zen-little-window-open-color);
+        --zen-little-window-open-shortcut-background: color-mix(in srgb, currentColor 10%, transparent);
+        height: var(--blended-addressbar-little-control-height) !important;
+        order: 1 !important;
+    }
+
+    #zen-little-window-spaces-button > .toolbarbutton-icon {
+        opacity: var(--zen-opacity-70) !important;
+    }
+
+    #urlbar:is([focused], [breakout-extend], [open]),
+    #nav-bar :is(
+        toolbarbutton,
+        .titlebar-buttonbox-container,
+        .urlbar-page-action,
+        .identity-box-button,
+        #zen-little-window-container,
+        #zen-little-window-open-in-space
+    ) {
+        -moz-window-dragging: no-drag;
     }
 }

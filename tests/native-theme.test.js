@@ -64,20 +64,74 @@ function countOccurrences(value, needle) {
   return value.split(needle).length - 1;
 }
 
-test('release metadata stays synchronized at version 1.8.0', () => {
+test('Little Zen keeps the native frame and window control placement', () => {
+  const css = read('style.css');
+
+  assert.match(css, /:root:not\(\[zen-single-toolbar="true"\]\):where\(:not\(\[zen-little-window\]\)\)\s*\{/);
+  assert.match(css, /:root\[zen-single-toolbar="true"\]:where\(:not\(\[zen-little-window\]\)\)\s*\{/);
+  assert.match(css, /:where\(:root:not\(\[zen-little-window\]\)\) #tabbrowser-tabbox\s*\{\s*overflow: hidden/);
+  assert.match(css, /:where\(:not\(\[zen-little-window\]\)\)\s+#nav-bar > \.titlebar-buttonbox-container\s*\{\s*position: fixed/);
+  assert.match(read('styles/header-chrome.css'), /:root:not\(\[zen-single-toolbar="true"\]\):where\(:not\(\[zen-little-window\]\)\)\s*\{/);
+  assert.match(read('styles/loadbar.css'), /:root\[inDOMFullscreen="true"\]:where\(:not\(\[zen-little-window\]\)\) #zen-loading-progress-bar/);
+});
+
+test('Little Zen blends the full toolbar and keeps only the idle address draggable', () => {
+  const css = read('styles/header-chrome.css');
+  const littleZen = css.slice(css.indexOf(':root[zen-little-window]:not([zen-little-window-urlbar-only])'));
+  const toolbar = cssRuleBlock(littleZen, '#zen-appcontent-navbar-wrapper');
+  const controls = cssRuleBlock(littleZen, '.titlebar-buttonbox-container');
+  const input = cssRuleBlock(littleZen, '.urlbar-input');
+
+  assert.match(toolbar, /background-color: var\(--zen-tab-header-background/);
+  assert.match(toolbar, /-moz-window-dragging: drag/);
+  assert.match(controls, /--zen-toolbar-element-bg: color-mix\(in srgb, currentColor/);
+  assert.match(input, /position: static/);
+  assert.match(input, /text-align: start/);
+  assert.match(littleZen, /#urlbar:not\(\[focused\], \[breakout-extend\], \[open\]\)\s*\{[^}]*\.urlbar-input\s*\{[^}]*-moz-window-dragging: drag/);
+  assert.match(littleZen, /#urlbar:is\(\[focused\], \[breakout-extend\], \[open\]\),\s*#nav-bar :is\([^)]*toolbarbutton[^)]*\)\s*\{\s*-moz-window-dragging: no-drag/);
+});
+
+test('Little Zen smooths macOS monochrome window controls without a pill background', () => {
+  const css = read('styles/header-chrome.css');
+  assert.doesNotMatch(css, /#nav-bar > \.titlebar-buttonbox-container\s*\{[^}]*background-color:/);
+  assert.match(css, /@media \(-moz-platform: macos\) and -moz-pref\("zen.widget.mac.mono-window-controls"\)[\s\S]*?calc\(var\(--zen-traffic-light-size\) - 0\.5px\)[\s\S]*?calc\(var\(--zen-traffic-light-size\) \+ 0\.5px\)/);
+  assert.match(css, /&\[zen-has-hover="true"\]\s*\{\s*background-image: none !important/);
+});
+
+test('Little Zen outlines the idle address and its icons like the workspace button', () => {
+  const css = read('styles/header-chrome.css');
+  const littleZen = css.slice(css.indexOf(':root[zen-little-window]:not([zen-little-window-urlbar-only])'));
+  const idle = littleZen.slice(
+    littleZen.indexOf('#urlbar:not([focused], [breakout-extend], [open]) {'),
+    littleZen.indexOf('#urlbar:is([focused], [breakout-extend], [open]),')
+  );
+  const idleBackground = cssRuleBlock(idle, '> .urlbar-background');
+  assert.match(idleBackground, /border: 1px solid color-mix\(in srgb, var\(--toolbox-textcolor, currentColor\) 10%, transparent\) !important/);
+  assert.match(idleBackground, /border-radius: var\(--zen-border-radius-10\)/);
+  assert.match(idleBackground, /height: var\(--blended-addressbar-little-control-height\)/);
+  assert.match(idleBackground, /margin-block: auto !important/);
+
+  const workspaceButton = cssRuleBlock(littleZen, '#zen-little-window-open-in-space');
+  assert.match(workspaceButton, /height: var\(--blended-addressbar-little-control-height\) !important/);
+  assert.match(workspaceButton, /--zen-little-window-open-background: transparent/);
+  assert.match(workspaceButton, /--zen-little-window-open-color: var\(--toolbox-textcolor\)/);
+  assert.match(workspaceButton, /order: 1 !important/);
+});
+
+test('release metadata stays synchronized at version 1.8.1', () => {
   const theme = JSON.parse(read('theme.json'));
   const script = read('blended-bar.uc.js');
   const marketplace = read('MARKETPLACE.md');
   const changelog = read('CHANGELOG.md');
 
-  assert.equal(theme.version, '1.8.0');
-  assert.equal(theme.updatedAt, '2026-11-23');
+  assert.equal(theme.version, '1.8.1');
+  assert.equal(theme.updatedAt, '2026-12-03');
   assert.equal(theme.image, 'https://raw.githubusercontent.com/kkugot/blended-addressbar/main/marketplace-preview.png');
-  assert.match(script, /\/\/ @version\s+1\.8\.0/);
-  assert.match(marketplace, /Version: `1\.8\.0`/);
-  assert.match(marketplace, /"version": "1\.8\.0"/);
-  assert.match(marketplace, /"updatedAt": "2026-11-23"/);
-  assert.match(changelog, /## 1\.8\.0 - 2026-11-23/);
+  assert.match(script, /\/\/ @version\s+1\.8\.1/);
+  assert.match(marketplace, /Version: `1\.8\.1`/);
+  assert.match(marketplace, /"version": "1\.8\.1"/);
+  assert.match(marketplace, /"updatedAt": "2026-12-03"/);
+  assert.match(changelog, /## 1\.8\.1 - 2026-12-03/);
 });
 
 test('browser window tint bridges page colors through native Zen window theme variables', () => {
@@ -438,7 +492,7 @@ test('single-toolbar mode frames page content while leaving the sidebar addressb
   assert.match(singleCss, /:root\[zen-single-toolbar="true"\]/);
   assert.match(singleCss, /--blended-addressbar-bookmarks-height:\s*var\(--zen-toolbar-height,\s*38px\)/);
   assert.match(singleCss, /--blended-addressbar-bookmarks-hide-delay:\s*600ms/);
-  assert.match(singleCss, /:root\[zen-single-toolbar="true"\]:not\(\[customizing\]\)\s+#zen-appcontent-navbar-wrapper:has\(#PersonalToolbar\[collapsed\]\)\s*\{[^}]*min-height:\s*0\s*!important[^}]*height:\s*0\s*!important/s);
+  assert.match(singleCss, /:root\[zen-single-toolbar="true"\]:not\(\[customizing\]\):where\(:not\(\[zen-little-window\]\)\)\s+#zen-appcontent-navbar-wrapper:has\(#PersonalToolbar\[collapsed\]\)\s*\{[^}]*min-height:\s*0\s*!important[^}]*height:\s*0\s*!important/s);
   assert.doesNotMatch(singleCss, /zen-has-bookmarks/);
   assert.match(singleCss, /#zen-appcontent-wrapper\s*\{[^}]*position:\s*relative/s);
   assert.match(singleCss, /&:not\(\[customizing\]\) #zen-appcontent-navbar-wrapper\s*\{[^}]*position:\s*absolute\s*!important[^}]*inset:\s*var\(--blended-addressbar-frame-gap\) 0 auto 0[^}]*background:\s*transparent\s*!important/s);
@@ -548,7 +602,7 @@ test('window controls follow adaptive header colors in sidebar and addressbar pl
 
 test('visible collapsed macOS sidebar fits compact horizontal window controls above tabs', () => {
   const css = read('style.css');
-  const collapsedControls = /:root:not\(\[zen-single-toolbar="true"\]\):not\(\[zen-sidebar-expanded="true"\]\):not\(\[zen-compact-mode="true"\]\)\s*#nav-bar > \.titlebar-buttonbox-container\s*\{[^}]*position:\s*fixed;[^}]*inset-inline-start:\s*0;[^}]*top:\s*0;[^}]*z-index:\s*10;[^}]*width:\s*var\(--zen-toolbox-max-width,\s*60px\)\s*!important;[^}]*height:\s*42px;[^}]*overflow:\s*visible/s;
+  const collapsedControls = /:root:not\(\[zen-single-toolbar="true"\]\):not\(\[zen-sidebar-expanded="true"\]\):not\(\[zen-compact-mode="true"\]\):where\(:not\(\[zen-little-window\]\)\)\s*#nav-bar > \.titlebar-buttonbox-container\s*\{[^}]*position:\s*fixed;[^}]*inset-inline-start:\s*0;[^}]*top:\s*0;[^}]*z-index:\s*10;[^}]*width:\s*var\(--zen-toolbox-max-width,\s*60px\)\s*!important;[^}]*height:\s*42px;[^}]*overflow:\s*visible/s;
 
   assert.match(css, collapsedControls);
   assert.match(css, /> \.titlebar-buttonbox\s*\{[^}]*appearance:\s*none\s*!important;[^}]*flex-direction:\s*row;[^}]*gap:\s*6px;[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*margin:\s*0\s*!important/s);
@@ -780,7 +834,7 @@ test('loadbar modes customize the native Zen loading progress element', () => {
   assert.match(css, /--blended-addressbar-dynamic-loadbar-color:\s*var\(--zen-tab-header-foreground,\s*var\(--blended-addressbar-page-loadbar-foreground,\s*var\(--blended-addressbar-loadbar-static-color,\s*var\(--zen-primary-color\)\)\)\)/);
   assert.match(css, /--blended-addressbar-loadbar-right-radius:\s*0px/);
   assert.match(css, /--blended-addressbar-loadbar-edge-top-offset:\s*0px/);
-  assert.match(css, /@media \(-moz-bool-pref: "uc\.blended-addressbar\.frame-padding\.disabled"\)\s*\{\s*:root:not\(\[zen-single-toolbar="true"\]\)\s*\{[^}]*--blended-addressbar-loadbar-edge-top-offset:\s*var\(--blended-addressbar-loadbar-height,\s*2px\)/s);
+  assert.match(css, /@media \(-moz-bool-pref: "uc\.blended-addressbar\.frame-padding\.disabled"\)\s*\{\s*:root:not\(\[zen-single-toolbar="true"\]\):where\(:not\(\[zen-little-window\]\)\)\s*\{[^}]*--blended-addressbar-loadbar-edge-top-offset:\s*var\(--blended-addressbar-loadbar-height,\s*2px\)/s);
   assert.match(css, /@media \(-moz-bool-pref: "uc\.loadbar\.roundedcorner"\)\s*\{[\s\S]*--blended-addressbar-loadbar-right-radius:\s*var\(--blended-addressbar-loadbar-height,\s*2px\)/);
   assert.match(css, /:root\[data-blended-addressbar-loadbar-focus-color="true"\]\s*\{[^}]*--blended-addressbar-dynamic-loadbar-color:\s*var\(--zen-primary-color\)/);
   assert.match(css, /--blended-addressbar-loadbar-glow-strong-mix:\s*34%/);
@@ -844,8 +898,7 @@ test('loadbar modes customize the native Zen loading progress element', () => {
   assert.doesNotMatch(css, /mask-image:\s*linear-gradient\(90deg/);
   assert.match(css, /--blended-addressbar-loadbar-progress:\s*95%/);
   assert.doesNotMatch(css, /uc\.loadbar\.mode", "zen"/);
-  assert.match(css, /:root\[inDOMFullscreen="true"\] #zen-loading-progress-bar/);
-  assert.match(css, /:root\[inDOMFullscreen="true"\] #zen-loading-progress-bar/);
+  assert.match(css, /:root\[inDOMFullscreen="true"\]:where\(:not\(\[zen-little-window\]\)\) #zen-loading-progress-bar/);
   assert.doesNotMatch(css, /\.browserSidebarContainer\.deck-selected::before/);
   assert.match(prefs, /uc\.loadbar\.mode/);
   assert.equal(loadbarModePreference.defaultValue, 'glow');
@@ -1254,7 +1307,7 @@ test('adaptive foreground feeds only Zen omnibox input text color', () => {
 });
 
 test('non-boost site properties icon follows adaptive header colors while boost keeps native coloring', () => {
-  const css = readStyleWithImports();
+  const css = read('style.css');
   const nonBoostButtonBlock = cssRuleBlock(css, '#zen-site-data-icon-button:not([boosting])');
 
   assert.match(nonBoostButtonBlock, /color:\s*var\(--zen-tab-header-foreground,\s*currentColor\)\s*!important/);
@@ -1279,7 +1332,7 @@ test('bookmark toolbar popups use native colors and keep compact corners', () =>
   const folderButtonBlock = cssRuleBlock(css, '#PersonalToolbar #PlacesToolbarItems > toolbarbutton.bookmark-item');
 
   assert.match(css, /--blended-addressbar-bookmark-popup-radius:\s*8px/);
-  assert.match(css, /(?:^|\n)menupopup\[placespopup="true"\]\s*\{/);
+  assert.match(css, /(?:^|\n):where\(:root:not\(\[zen-little-window\]\)\) menupopup\[placespopup="true"\]\s*\{/);
   assert.doesNotMatch(css, /#PersonalToolbar toolbarbutton\.bookmark-item\s*>\s*menupopup(?:\.toolbar-menupopup)?\[placespopup="true"\]/);
   assert.match(popupBlock, /background:\s*Menu\s*!important/);
   assert.match(popupBlock, /--panel-background:\s*Menu\s*!important/);
@@ -1350,7 +1403,7 @@ test('frame highlight overlays are added once per frame and ignore missing frame
 
 test('selected split panes use a click-through inset accent instead of the native outline', () => {
   const css = read('style.css');
-  const selector = ':root:not([inDOMFullscreen="true"]) #tabbrowser-tabpanels[zen-split-view="true"] > .browserSidebarContainer[zen-split="true"].deck-selected:not(.zen-glance-overlay)';
+  const selector = ':root:not([inDOMFullscreen="true"]):where(:not([zen-little-window])) #tabbrowser-tabpanels[zen-split-view="true"] > .browserSidebarContainer[zen-split="true"].deck-selected:not(.zen-glance-overlay)';
   const rule = css.slice(css.indexOf(selector));
   assert.ok(css.includes(selector));
   assert.match(rule, /outline: none !important;/);
