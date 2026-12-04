@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2 - 2026-12-04
+
+- Match the Translation icon and active language badge to the adaptive address bar colors.
+
 ## 1.8.1 - 2026-12-03
 
 - Blend Little Zen's toolbar and window controls with the page, keep its native spacing, align the URL left, and make the top strip and idle addressbar draggable.

@@ -118,20 +118,20 @@ test('Little Zen outlines the idle address and its icons like the workspace butt
   assert.match(workspaceButton, /order: 1 !important/);
 });
 
-test('release metadata stays synchronized at version 1.8.1', () => {
+test('release metadata stays synchronized at version 1.8.2', () => {
   const theme = JSON.parse(read('theme.json'));
   const script = read('blended-bar.uc.js');
   const marketplace = read('MARKETPLACE.md');
   const changelog = read('CHANGELOG.md');
 
-  assert.equal(theme.version, '1.8.1');
-  assert.equal(theme.updatedAt, '2026-12-03');
+  assert.equal(theme.version, '1.8.2');
+  assert.equal(theme.updatedAt, '2026-12-04');
   assert.equal(theme.image, 'https://raw.githubusercontent.com/kkugot/blended-addressbar/main/marketplace-preview.png');
-  assert.match(script, /\/\/ @version\s+1\.8\.1/);
-  assert.match(marketplace, /Version: `1\.8\.1`/);
-  assert.match(marketplace, /"version": "1\.8\.1"/);
-  assert.match(marketplace, /"updatedAt": "2026-12-03"/);
-  assert.match(changelog, /## 1\.8\.1 - 2026-12-03/);
+  assert.match(script, /\/\/ @version\s+1\.8\.2/);
+  assert.match(marketplace, /Version: `1\.8\.2`/);
+  assert.match(marketplace, /"version": "1\.8\.2"/);
+  assert.match(marketplace, /"updatedAt": "2026-12-04"/);
+  assert.match(changelog, /## 1\.8\.2 - 2026-12-04/);
 });
 
 test('browser window tint bridges page colors through native Zen window theme variables', () => {
@@ -1304,6 +1304,18 @@ test('adaptive foreground feeds only Zen omnibox input text color', () => {
   assert.doesNotMatch(css, /#urlbar-input-container\s*\{[^}]*--input-color:\s*var\(--zen-tab-header-foreground/s);
   assert.doesNotMatch(css, /#urlbar\s*\{[^}]*--input-color:\s*var\(--zen-tab-header-foreground/s);
   assert.doesNotMatch(css, /#nav-bar-customization-target > :not\(#urlbar-container\),/);
+});
+
+test('translation icon and active language badge follow the idle address bar foreground', () => {
+  const css = read('styles/header-chrome.css');
+  const idleUrlbar = '#urlbar:not([zen-floating-urlbar="true"], [focused], [open], [breakout-extend="true"])';
+  const icon = cssRuleBlock(css, `${idleUrlbar} #translations-button > #translations-button-icon`);
+  const badge = cssRuleBlock(css, `${idleUrlbar} #translations-button[translationsactive] > #translations-button-locale`);
+
+  assert.match(icon, /color:\s*var\(--zen-tab-header-foreground,\s*inherit\)\s*!important/);
+  assert.match(icon, /fill:\s*currentColor\s*!important/);
+  assert.match(badge, /color:\s*var\(--zen-tab-header-foreground,\s*inherit\)\s*!important/);
+  assert.match(badge, /background-color:\s*color-mix\(in srgb,\s*currentColor [\d.]+%,\s*transparent\)\s*!important/);
 });
 
 test('non-boost site properties icon follows adaptive header colors while boost keeps native coloring', () => {

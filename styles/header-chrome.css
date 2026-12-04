@@ -64,6 +64,17 @@
     }
 }
 
+#urlbar:not([zen-floating-urlbar="true"], [focused], [open], [breakout-extend="true"]) #translations-button > #translations-button-icon {
+    color: var(--zen-tab-header-foreground, inherit) !important;
+    fill: currentColor !important;
+    fill-opacity: 1 !important;
+}
+
+#urlbar:not([zen-floating-urlbar="true"], [focused], [open], [breakout-extend="true"]) #translations-button[translationsactive] > #translations-button-locale {
+    color: var(--zen-tab-header-foreground, inherit) !important;
+    background-color: color-mix(in srgb, currentColor 16%, transparent) !important;
+}
+
 :root[zen-little-window]:not([zen-little-window-urlbar-only]) {
     #zen-appcontent-navbar-wrapper {
         background-color: var(--zen-tab-header-background, transparent);
