@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           Blended Addressbar
 // @description    Adaptive header color for Zen URL bar
-// @version        1.8.2
+// @version        1.8.7
 // ==/UserScript==
 
 (() => {
@@ -11,10 +11,7 @@
   const DEBUG_VERBOSE = false;
   const DEBUG_SHOW_SAMPLER = false;
   const DEBUG_THEME = false;
-  const samplingEnabled = false;
-  const samplingIntervalMs = 120;
-  const postLoadSamplingIntervalMs = 200;
-  const postLoadSamplingEnabled = true;
+  const periodicThemeProbeIntervalMs = 2000;
   const earlyThemeUpdateDelays = [0];
   const settledThemeUpdateDelays = [50];
   const viewportThemeUpdateDelays = [0, 100, 300, 700];
@@ -40,6 +37,7 @@
   const loadbarFocusColorPref = `${loadbarPrefBranch}focus-color`;
   const defaultLoadbarMode = 'glow';
   const addressbarPrefBranch = 'uc.blended-addressbar.';
+  const periodicThemeProbePref = `${addressbarPrefBranch}periodic-theme-probe.enabled`;
   const frameRadiusPref = `${addressbarPrefBranch}frame-radius`;
   const frameRadiusDisabledPref = `${addressbarPrefBranch}frame-radius.disabled`;
   const frameGapPref = `${addressbarPrefBranch}frame-gap`;
@@ -86,12 +84,11 @@
     pendingTimer: 0
   };
   let delayedThemeFallbackTimer = 0;
-  let samplingActive = false;
-  let samplingTimer = 0;
-  let samplingInFlight = false;
+  let periodicThemeProbeDisposed = false;
+  let periodicThemeProbeTimer = 0;
+  let periodicThemeProbeBrowser = null;
+  const periodicThemeLoadingBrowsers = new WeakSet();
   let lastCss = null;
-  let lastLogAt = 0;
-  let currentIntervalMs = samplingIntervalMs;
   let scheduledThemeTimers = [];
   let viewportThemeUpdateTimer = 0;
   let viewportResizeObserver = null;
@@ -236,6 +233,10 @@
     return /^(about|chrome):/i.test(String(href || ''));
   }
 
+  function isSettingsPageThemeHref(href) {
+    return /^about:preferences(?:[?#]|$)/i.test(href);
+  }
+
   function getTranslucentHeaderColor(bg, opacity = internalPageHeaderOpacity) {
     const rgb = parseCssRgb(bg);
     if (rgb) return rgbaToCss({ ...rgb, a: opacity });
@@ -273,6 +274,17 @@
   function getInternalPageTheme(browser) {
     const href = getBrowserHref(browser);
     if (!isInternalPageThemeHref(href)) return null;
+
+    if (isSettingsPageThemeHref(href)) {
+      const dark = window.matchMedia('(-moz-system-dark-theme)').matches;
+      return {
+        bg: dark ? '#282828' : '#FBFBFE',
+        fg: dark ? '#DEDEDE' : '#272727',
+        bridge: 'chrome',
+        href,
+        source: 'internal-page'
+      };
+    }
 
     const doc = browser?.contentDocument || null;
     const view = doc?.defaultView || null;
@@ -321,7 +333,7 @@
       return false;
     }
 
-    const key = getThemeKey(theme);
+    const key = `internal|${getThemeKey(theme)}`;
     if (key === lastThemeKey) {
       lastAppliedTheme = theme;
       return true;
@@ -1546,7 +1558,16 @@
         if (!href || !isPageThemeEligibleHref(href)) return;
         if (data?.href && data.href !== href) return;
 
+        const scrollProbeId = data?.scrollProbeId;
+        const isCurrentScrollProbe = scrollProbeId ? () => scrollProbeId === periodicThemeProbeTimer
+          && getPeriodicThemeProbeBrowser() === browser : null;
+        if (isCurrentScrollProbe && !isCurrentScrollProbe()) return;
+
         const theme = getPersistentFrameTheme(data, browser);
+        if (isCurrentScrollProbe && !isPixelThemeSource(theme)) {
+          void sampleRenderedTheme(browser, isCurrentScrollProbe);
+          return;
+        }
         renderedSampleRequests.delete(browser);
         if (!isPixelThemeSource(theme)) void sampleRenderedTheme(browser);
         if (!theme?.bg) return;
@@ -1613,6 +1634,9 @@
       if (!currentManager?.loadFrameScript) return;
       currentManager.loadFrameScript(helperUrl, false, true);
       currentManager.loadFrameScript(frameUrl, false, true);
+      if (browser === periodicThemeProbeBrowser && getPeriodicThemeProbeBrowser() === browser) {
+        setFrameScrollProbe(currentManager, periodicThemeProbeTimer);
+      }
     }).catch(error => console.error('[blended-addressbar:urlbar] Persistent frame bridge load failed:', error));
     return true;
   }
@@ -2758,8 +2782,6 @@
     return {
       bg: css,
       fg: chooseForeground(result.rgba),
-      bridge: 'sampler',
-      source: 'sampler',
       href: browser?.currentURI?.spec || ''
     };
   }
@@ -2904,92 +2926,80 @@
     const rgba = getDominantSampleColor(data);
     if (!rgba) return null;
 
-    return {
-      rgba,
-      meta: {
-        x,
-        y,
-        rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-        method: browser?.browsingContext?.currentWindowGlobal?.drawSnapshot ? 'content-snapshot' : 'chrome-snapshot',
-        sample: { width: sampleWidth, height: sampleHeight },
-        scroll: {
-          x: browser?.browsingContext?.top?.scrollX,
-          y: browser?.browsingContext?.top?.scrollY
-        }
+    return { rgba };
+  }
+
+  function setFrameScrollProbe(messageManager, probeId) {
+    try {
+      const command = `content.__blended_addressbar_set_scroll_probe?.(${probeId});`;
+      messageManager?.loadFrameScript(`data:application/javascript;charset=utf-8,${encodeURIComponent(command)}`, false, true);
+    } catch (error) {
+      if (DEBUG) console.warn('[blended-addressbar:urlbar] Scroll probe setup failed', error);
+    }
+  }
+
+  function getPeriodicThemeProbeBrowser() {
+    if (periodicThemeProbeDisposed || !readBoolPref(periodicThemeProbePref, false) || chromeDoc.hidden
+      || getServices()?.focus?.activeWindow !== window) return null;
+    const browser = gBrowser?.selectedBrowser || null;
+    if (!isPageThemeEligibleHref(getBrowserHref(browser))
+      || periodicThemeLoadingBrowsers.has(browser)
+      || isLoadingThemeFor(browser) || browser.webProgress?.isLoadingDocument !== false) return null;
+    return browser;
+  }
+
+  function stopPeriodicThemeProbe() {
+    const browser = periodicThemeProbeBrowser;
+    clearInterval(periodicThemeProbeTimer);
+    periodicThemeProbeTimer = 0;
+    periodicThemeProbeBrowser = null;
+    if (browser) setFrameScrollProbe(getBrowserMessageManager(browser), 0);
+  }
+
+  function syncPeriodicThemeProbe() {
+    const browser = getPeriodicThemeProbeBrowser();
+    if (browser === periodicThemeProbeBrowser) return;
+    if (periodicThemeProbeTimer) stopPeriodicThemeProbe();
+    if (!browser) return;
+
+    const timer = setInterval(() => {
+      const isCurrent = () => periodicThemeProbeTimer === timer && getPeriodicThemeProbeBrowser() === browser;
+      if (isCurrent()) void sampleRenderedTheme(browser, isCurrent);
+    }, periodicThemeProbeIntervalMs);
+    periodicThemeProbeTimer = timer;
+    periodicThemeProbeBrowser = browser;
+    setFrameScrollProbe(getBrowserMessageManager(browser), timer);
+  }
+
+  function observePeriodicThemeProbe() {
+    const prefs = getPrefs();
+    const observer = {
+      observe(_subject, topic, prefName) {
+        if (topic === 'nsPref:changed' && prefName === periodicThemeProbePref) syncPeriodicThemeProbe();
       }
     };
-  }
-
-  function stopSampling() {
-    samplingActive = false;
-    if (samplingTimer) clearTimeout(samplingTimer);
-    samplingTimer = 0;
-    samplingInFlight = false;
-    if (DEBUG) console.info('[blended-addressbar:urlbar] Stop sampling');
-  }
-
-  function scheduleNext() {
-    if (!samplingActive) return;
-    samplingTimer = setTimeout(sampleTick, currentIntervalMs);
-  }
-
-  async function sampleTick() {
-    if (!samplingActive || samplingInFlight) {
-      scheduleNext();
-      return;
-    }
-
-    const browser = gBrowser?.selectedBrowser || null;
-    const expectedHref = getBrowserHref(browser);
-
-    samplingInFlight = true;
-    const pageTheme = await getBrowserPageTheme(browser);
-    if ((pageTheme?.source === 'dark-reader' || pageTheme?.source === 'header' || pageTheme?.source === 'nav') && pageTheme.bg) {
-      samplingInFlight = false;
-      applyResolvedTheme(browser, pageTheme, 'semantic-priority', expectedHref);
-      scheduleNext();
-      return;
-    }
-
-    if (pageTheme?.bg) {
-      samplingInFlight = false;
-      applyResolvedTheme(browser, pageTheme, 'sampler-fallback', expectedHref);
-      scheduleNext();
-      return;
-    }
-
-    const result = await sampleTabPanelsPixel();
-    samplingInFlight = false;
-
-    const sampledTheme = getSampledTheme(result, browser);
-    if (sampledTheme?.bg) {
-      applyResolvedTheme(browser, sampledTheme, 'sampler', expectedHref);
-      if (DEBUG) {
-        const now = Date.now();
-        if (now - lastLogAt > 1000) {
-          lastLogAt = now;
-          console.info('[blended-addressbar:urlbar] Apply sampled theme', {
-            ...result.meta,
-            bg: sampledTheme.bg,
-            fg: sampledTheme.fg
-          });
-        }
-      }
-    }
-
-    scheduleNext();
+    prefs?.addObserver(periodicThemeProbePref, observer);
+    window.addEventListener('activate', syncPeriodicThemeProbe);
+    window.addEventListener('deactivate', stopPeriodicThemeProbe);
+    chromeDoc.addEventListener('visibilitychange', syncPeriodicThemeProbe);
+    return () => {
+      if (periodicThemeProbeDisposed) return;
+      periodicThemeProbeDisposed = true;
+      stopPeriodicThemeProbe();
+      prefs?.removeObserver(periodicThemeProbePref, observer);
+      window.removeEventListener('activate', syncPeriodicThemeProbe);
+      window.removeEventListener('deactivate', stopPeriodicThemeProbe);
+      chromeDoc.removeEventListener('visibilitychange', syncPeriodicThemeProbe);
+    };
   }
 
   async function startSampling(browser = gBrowser?.selectedBrowser || null, options = {}) {
     const {
-      enableSampler = false,
       fastOnly = false,
       keepCachedTheme = false,
       reason = 'fallback',
-      samplingInterval = samplingIntervalMs,
       skipToolbarFallback = false
     } = options;
-    stopSampling();
 
     if (!browser) return;
 
@@ -3075,24 +3085,6 @@
         applyHeaderOnlyTheme(browser, getNeutralHeaderShade(browser, 'unknown-page'), reason, expectedHref);
       }
     }
-
-    if (!samplingEnabled && !enableSampler) {
-      if (DEBUG) console.info('[blended-addressbar:urlbar] Sampling disabled');
-      return;
-    }
-    samplingActive = true;
-    currentIntervalMs = samplingInterval;
-    if (DEBUG) console.info('[blended-addressbar:urlbar] Start sampling');
-    sampleTick();
-  }
-
-  function enterPostLoadSampling() {
-    if (!postLoadSamplingEnabled) {
-      stopSampling();
-      return;
-    }
-    currentIntervalMs = postLoadSamplingIntervalMs;
-    if (DEBUG) console.info('[blended-addressbar:urlbar] Post-load sampling');
   }
 
   async function updateActive(options = {}) {
@@ -3110,6 +3102,7 @@
       await startSampling(browser, options);
     } finally {
       activeThemeUpdateInFlight = false;
+      if (!options.fastOnly) syncPeriodicThemeProbe();
       if (pendingActiveThemeUpdateOptions) {
         const nextOptions = pendingActiveThemeUpdateOptions;
         pendingActiveThemeUpdateOptions = null;
@@ -3127,7 +3120,6 @@
     return {
       ...current,
       ...next,
-      enableSampler: Boolean(current.enableSampler || next.enableSampler),
       fastOnly: Boolean(current.fastOnly && next.fastOnly),
       keepCachedTheme: Boolean(current.keepCachedTheme && next.keepCachedTheme),
       skipToolbarFallback: Boolean(current.skipToolbarFallback && next.skipToolbarFallback),
@@ -3174,7 +3166,6 @@
     loadingThemeBrowser = null;
     loadingThemeHref = '';
     chromeDoc.documentElement.removeAttribute('data-blended-addressbar-color-loading');
-    if (!samplingEnabled) stopSampling();
   }
 
   function startLoadingThemeTracking(browser = gBrowser?.selectedBrowser || null) {
@@ -3393,19 +3384,21 @@
     renderLoadProgress();
   }
 
-  async function sampleRenderedTheme(browser) {
+  async function sampleRenderedTheme(browser, isCurrent = null) {
     if (addressbarEnhancementsDisposed) return;
     if ((browser !== gBrowser.selectedBrowser && !splitAddressbars.bars.has(browser))
       || !isPageThemeEligibleHref(getBrowserHref(browser))) return;
     const href = getBrowserHref(browser);
     const documentGlobal = browser.browsingContext?.currentWindowGlobal;
     const pending = renderedSampleRequests.get(browser);
-    if (pending?.documentGlobal === documentGlobal && pending.href === href) return;
-    const request = { href, documentGlobal };
+    if (pending && pending.documentGlobal === documentGlobal && pending.href === href
+      && (!pending.isCurrent || pending.isCurrent())) return;
+    const request = { href, documentGlobal, isCurrent };
     renderedSampleRequests.set(browser, request);
     try {
       const result = await sampleTabPanelsPixel(browser);
       if (renderedSampleRequests.get(browser) !== request
+        || (isCurrent && !isCurrent())
         || getBrowserHref(browser) !== href
         || browser.browsingContext?.currentWindowGlobal !== documentGlobal
         || (browser !== gBrowser.selectedBrowser && !splitAddressbars.bars.has(browser))) return;
@@ -3419,6 +3412,8 @@
           applyResolvedTheme(browser, theme, 'rendered-fallback', href, { loading: isLoadingThemeFor(browser) });
         }
       }
+    } catch (error) {
+      if (DEBUG) console.warn('[blended-addressbar:urlbar] Rendered theme sample failed', error);
     } finally {
       if (renderedSampleRequests.get(browser) === request) renderedSampleRequests.delete(browser);
     }
@@ -3434,9 +3429,9 @@
       && root.getAttribute('inFullscreen') !== 'true'
       && !root.hasAttribute('customizing')
       && panels?.getAttribute('zen-split-view') === 'true';
+    // Zen marks split members before their layout is available.
     const containers = enabled
       ? [...panels.querySelectorAll(':scope > .browserSidebarContainer[zen-split="true"]:not(.zen-glance-overlay)')]
-        .filter(pane => pane.getBoundingClientRect().width > 0)
       : [];
     captureSplitAddressAppearance();
     const added = splitAddressbars.sync(containers.length > 1 ? containers : []);
@@ -3528,6 +3523,7 @@
 
     gBrowser.tabContainer.addEventListener('TabSelect', () => {
       chromeDoc.documentElement.removeAttribute('data-blended-addressbar-color-loading');
+      if (periodicThemeProbeTimer) stopPeriodicThemeProbe();
       resetThemeArbitration(getBrowserHref(gBrowser.selectedBrowser));
       scheduleSplitAddressbars();
       if (!isLittleZen) positionSplitEditor();
@@ -3549,14 +3545,22 @@
 
     try {
       let colorSchemeQuery = null;
+      let systemColorSchemeQuery = null;
       const onColorSchemeChange = () => {
         clearThemeCache('color-scheme-change');
         scheduleSplitAddressbars();
         scheduleActiveUpdate({ reason: 'color-scheme-change' });
       };
+      const onSystemColorSchemeChange = () => {
+        if (isSettingsPageThemeHref(getBrowserHref(gBrowser.selectedBrowser))) {
+          scheduleActiveUpdate({ reason: 'system-color-scheme-change' });
+        }
+      };
       try {
         colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
         colorSchemeQuery.addEventListener('change', onColorSchemeChange);
+        systemColorSchemeQuery = window.matchMedia('(-moz-system-dark-theme)');
+        systemColorSchemeQuery.addEventListener('change', onSystemColorSchemeChange);
       } catch {}
 
       window.addEventListener('resize', scheduleViewportThemeUpdate);
@@ -3565,6 +3569,7 @@
         addUnloadListener(() => {
           try {
             colorSchemeQuery?.removeEventListener?.('change', onColorSchemeChange);
+            systemColorSchemeQuery?.removeEventListener?.('change', onSystemColorSchemeChange);
           } catch {}
           window.removeEventListener('resize', scheduleViewportThemeUpdate);
           window.removeEventListener('resize', schedulePaneCornerRadiiUpdate);
@@ -3588,6 +3593,7 @@
     observeViewportThemeTarget();
     if (!isLittleZen) observePaneCornerRadii();
     observeZenBoostState();
+    const cleanupPeriodicThemeProbe = observePeriodicThemeProbe();
 
     const pl = {
       onProgressChange(browserArg, webProgress, request, curSelf, maxSelf, curTotal, maxTotal) {
@@ -3608,6 +3614,7 @@
           if (isTop && !isLittleZen) schedulePaneCornerRadiiUpdate();
           const matches = browserArg === active;
           if (isTop && matches) {
+            if (browserArg === periodicThemeProbeBrowser) stopPeriodicThemeProbe();
             startLoadingThemeTracking(browserArg);
             // STATE_START can still refer to the previous document's window global.
             if (isPageThemeEligibleHref(getBrowserHref(browserArg)) && !splitAddressbars.bars.has(browserArg)) {
@@ -3630,8 +3637,13 @@
           if (!isTop) return;
           const progressFlags = Ci.nsIWebProgressListener;
           if (flags & progressFlags.STATE_IS_WINDOW) {
-            if (flags & progressFlags.STATE_START) trackLoadProgress(browserArg, 'start');
+            if (flags & progressFlags.STATE_START) {
+              periodicThemeLoadingBrowsers.add(browserArg);
+              if (browserArg === periodicThemeProbeBrowser) stopPeriodicThemeProbe();
+              trackLoadProgress(browserArg, 'start');
+            }
             if (flags & progressFlags.STATE_STOP) {
+              periodicThemeLoadingBrowsers.delete(browserArg);
               trackLoadProgress(browserArg, 'stop');
               if (splitAddressbars.bars.has(browserArg)) {
                 requestPersistentFrameTheme(browserArg);
@@ -3655,9 +3667,6 @@
             );
           }
           if (flags & stopFlag) {
-            if (samplingEnabled) {
-              enterPostLoadSampling();
-            }
             stopLoadingThemeTracking();
             scheduleActiveUpdates(
               settledThemeUpdateDelays,
@@ -3670,6 +3679,7 @@
     };
     try { gBrowser.addTabsProgressListener(pl); } catch {}
     const cleanup = () => {
+      cleanupPeriodicThemeProbe();
       if (!isLittleZen) cleanupAddressbarEnhancements();
       try { gBrowser.removeTabsProgressListener(pl); } catch {}
     };

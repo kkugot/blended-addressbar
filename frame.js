@@ -205,6 +205,81 @@
     }
     content.__blended_addressbar_sample = sample;
 
+    const SCROLL_FAST_INTERVAL_MS = 50;
+    const SCROLL_SLOW_INTERVAL_MS = 100;
+    const SCROLL_SNAPSHOT_INTERVAL_MS = 125;
+    const SCROLL_FAST_SPEED = 0.75; // CSS pixels per millisecond
+    const scrollDocument = content.document;
+    let scrollProbeId = 0;
+    let lastScrollPosition = null;
+    let lastScrollSampleAt = -Infinity;
+    let lastScrollColor = '';
+    let scrollNeedsSnapshot = false;
+    let scrollSampleTimer = 0;
+    let scrollSampleDueAt = 0;
+
+    function sampleScrollTheme() {
+      scrollSampleTimer = 0;
+      if (!scrollProbeId || content.document !== scrollDocument
+        || scrollDocument.hidden || scrollDocument.readyState !== 'complete') return;
+
+      lastScrollSampleAt = content.performance.now();
+      const bg = readTopEdgePixel();
+      scrollNeedsSnapshot = !bg;
+      const href = content.location?.href || '';
+      const colorKey = `${href}|${bg}`;
+      if (bg && colorKey === lastScrollColor) return;
+      lastScrollColor = colorKey;
+      sendAsyncMessage(MESSAGE_NAME, {
+        bg, fg: readableForeground(bg), href, source: 'pixel-top-edge', scrollProbeId
+      });
+    }
+
+    function onScroll(event) {
+      const target = event.target === scrollDocument ? scrollDocument.scrollingElement : event.target;
+      if (!target || scrollDocument.hidden || scrollDocument.readyState !== 'complete') return;
+
+      const now = content.performance.now();
+      const { scrollLeft: x, scrollTop: y } = target;
+      const previous = lastScrollPosition;
+      const speed = previous?.target === target
+        ? Math.hypot(x - previous.x, y - previous.y) / Math.max(1, now - previous.time)
+        : 0;
+      lastScrollPosition = { target, x, y, time: now };
+
+      const interval = scrollNeedsSnapshot ? SCROLL_SNAPSHOT_INTERVAL_MS
+        : speed >= SCROLL_FAST_SPEED ? SCROLL_FAST_INTERVAL_MS : SCROLL_SLOW_INTERVAL_MS;
+      const dueAt = Math.max(now, lastScrollSampleAt + interval);
+      if (scrollSampleTimer && scrollSampleDueAt <= dueAt) return;
+      if (scrollSampleTimer) content.clearTimeout(scrollSampleTimer);
+      scrollSampleDueAt = dueAt;
+      scrollSampleTimer = content.setTimeout(sampleScrollTheme, dueAt - now);
+    }
+
+    function stopScrollProbe(event) {
+      if (event.target === scrollDocument) setScrollProbe(0);
+    }
+
+    function setScrollProbe(id) {
+      if (id === scrollProbeId) return;
+      if (id && scrollDocument.readyState !== 'complete') return;
+      scrollProbeId = id;
+      if (id) {
+        scrollDocument.addEventListener('scroll', onScroll, { capture: true, passive: true });
+        content.addEventListener('pagehide', stopScrollProbe);
+      } else {
+        scrollDocument.removeEventListener('scroll', onScroll, true);
+        content.removeEventListener('pagehide', stopScrollProbe);
+      }
+      if (scrollSampleTimer) content.clearTimeout(scrollSampleTimer);
+      scrollSampleTimer = 0;
+      lastScrollSampleAt = -Infinity;
+      lastScrollPosition = null;
+      lastScrollColor = '';
+      scrollNeedsSnapshot = false;
+    }
+    content.__blended_addressbar_set_scroll_probe = setScrollProbe;
+
     function debouncedSample(force = false) {
       if (content.document.readyState === 'loading') {
         sampleAfterPaint();

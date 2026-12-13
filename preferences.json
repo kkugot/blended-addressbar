@@ -1,40 +1,53 @@
 [
   {
     "type": "separator",
-    "label": "Browser Frame",
-    "margin": "20px 0 12px 0"
+    "label": "Page colors",
+    "margin": "4px 0 8px"
+  },
+  {
+    "property": "uc.blended-addressbar.periodic-theme-probe.enabled",
+    "label": "Recheck the active page color\nEvery 2 seconds at rest, faster while scrolling",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "property": "uc.blended-addressbar.window-tint.enabled",
+    "label": "Tint the window with the page color",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "property": "uc.blended-addressbar.window-tint.strength",
+    "label": "Window tint strength (0–100%)",
+    "type": "string",
+    "defaultValue": "25"
+  },
+  {
+    "type": "separator",
+    "label": "Browser frame",
+    "margin": "20px 0 8px"
   },
   {
     "property": "uc.blended-addressbar.frame-radius",
-    "label": "Corner radius",
+    "label": "Corner radius (e.g. 14px)",
     "type": "string",
     "defaultValue": "14px"
   },
   {
     "property": "uc.blended-addressbar.frame-radius.disabled",
-    "label": "Remove browser frame rounding",
+    "label": "Turn off rounded corners",
     "type": "checkbox",
     "defaultValue": false
   },
   {
     "property": "uc.blended-addressbar.frame-gap",
-    "label": "Frame gap",
+    "label": "Gap around pages and split panes (e.g. 6px)",
     "type": "string",
     "defaultValue": "var(--zen-element-separation)"
   },
   {
     "property": "uc.blended-addressbar.frame-padding.disabled",
-    "label": "Remove browser frame padding",
-    "type": "checkbox"
-  },
-  {
-    "property": "uc.blended-addressbar.addressbar-bookmarks-separator.disabled",
-    "label": "Remove addressbar/bookmarks separator",
-    "type": "checkbox"
-  },
-  {
-    "property": "uc.blended-addressbar.single-toolbar.bookmarks-always-visible",
-    "label": "Always show bookmarks in Only Sidebar",
+    "label": "Remove gaps around pages and split panes",
     "type": "checkbox",
     "defaultValue": false
   },
@@ -56,38 +69,45 @@
         "label": "Medium",
         "value": "medium"
       }
-    ]
-  },
-  {
-    "type": "text",
-    "label": "Window Tint",
-    "margin": "20px 0 12px 0",
-    "size": "16px"
-  },
-  {
-    "property": "uc.blended-addressbar.window-tint.enabled",
-    "label": "Tint browser window with page colors",
-    "type": "checkbox"
-  },
-  {
-    "property": "uc.blended-addressbar.window-tint.strength",
-    "label": "Window tint strength (%)",
-    "type": "string",
-    "defaultValue": "25"
+    ],
+    "placeholder": false
   },
   {
     "type": "separator",
-    "label": "Loading Bar",
-    "margin": "20px 0 12px 0"
+    "label": "Toolbar",
+    "margin": "20px 0 8px"
+  },
+  {
+    "property": "uc.blended-addressbar.window-controls.hidden",
+    "label": "Hide window controls\nClose, minimize, and maximize buttons",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "property": "uc.blended-addressbar.addressbar-bookmarks-separator.disabled",
+    "label": "Hide the bookmarks divider",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "property": "uc.blended-addressbar.single-toolbar.bookmarks-always-visible",
+    "label": "Keep bookmarks visible in Only Sidebar",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "type": "separator",
+    "label": "Loading indicator",
+    "margin": "20px 0 8px"
   },
   {
     "property": "uc.loadbar.mode",
-    "label": "Loading indicator",
+    "label": "Indicator style",
     "type": "dropdown",
     "defaultValue": "glow",
     "options": [
       {
-        "label": "Default",
+        "label": "Zen default",
         "value": "default"
       },
       {
@@ -102,46 +122,31 @@
         "label": "Window edge",
         "value": "edge"
       }
-    ]
-  },
-  {
-    "property": "uc.loadbar.color",
-    "label": "Fallback loadbar color",
-    "type": "string",
-    "defaultValue": "var(--zen-primary-color)"
+    ],
+    "placeholder": false
   },
   {
     "property": "uc.loadbar.focus-color",
-    "label": "Use focus color",
+    "label": "Use Zen’s focus color for custom indicators",
     "type": "checkbox",
     "defaultValue": true
   },
   {
     "property": "uc.loadbar.iridescent",
-    "label": "Iridescent URL bar glow",
+    "label": "Add a color shift to URL bar glow",
     "type": "checkbox",
     "defaultValue": false
   },
   {
     "property": "uc.loadbar.height",
-    "label": "Height",
+    "label": "Custom indicator thickness (e.g. 2px)",
     "type": "string",
     "defaultValue": "2px"
   },
   {
     "property": "uc.loadbar.opacity",
-    "label": "Opacity (%)",
+    "label": "Custom indicator opacity (0–100%)",
     "type": "string",
     "defaultValue": "100"
-  },
-  {
-    "property": "uc.loadbar.roundedcorner",
-    "label": "Rounded corners",
-    "type": "checkbox"
-  },
-  {
-    "property": "uc.loadbar.shadow",
-    "label": "Shadow",
-    "type": "checkbox"
   }
 ]

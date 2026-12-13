@@ -13,7 +13,7 @@ This document describes the current adaptive color pipeline for Blended Addressb
 - `scripts/prefs.js` owns preference access and preference value normalization.
 - `scripts/pane-layout.js` owns split-pane/browser-frame corner radius observation and updates.
 - `scripts/theme-source-policy.js` owns color source policy metadata, confidence lookup, preferred semantic checks, and rendered-source checks.
-- `frame.js` runs in page content through a persistent frame listener. Chrome fetches it and `color-sampling.js` once from Sine, then loads both as data URLs into the same message-manager global scope; direct Sine chrome URLs did not initialize the helper in Zen's remote content process. Initialization is marked complete only after setup succeeds. It watches page theme mutations, prefers-color-scheme changes, load, and pageshow events, then sends lightweight color samples back to chrome. Scroll does not trigger color updates.
+- `frame.js` runs in page content through a persistent frame listener. Chrome fetches it and `color-sampling.js` once from Sine, then loads both as data URLs into the same message-manager global scope; direct Sine chrome URLs did not initialize the helper in Zen's remote content process. Initialization is marked complete only after setup succeeds. It watches page theme mutations, prefers-color-scheme changes, load, and pageshow events, then sends lightweight color samples back to chrome. With optional periodic checks enabled, it also follows scroll on the selected, loaded page.
 - `style.css` consumes chrome CSS variables such as `--zen-tab-header-background`, `--zen-tab-header-foreground`, `--blended-addressbar-frame-background`, and `--blended-addressbar-window-tint-background`.
 - `styles/header-chrome.css` consumes the header foreground variables for hidden-tabs and compact-mode chrome icon styling.
 - `styles/loadbar.css` consumes loadbar variables and preferences.
@@ -83,11 +83,9 @@ flowchart TD
   Page -->|page theme found| ApplyPage["apply page candidate"]
   Page -->|no page theme + host cache| HostFallback["apply host-cache"]
   Page -->|no page theme/cache| Unknown["apply neutral unknown-page"]
-  ApplyPage --> Sampler{"sampler enabled?"}
-  HostFallback --> Sampler
-  Unknown --> Sampler
-  Sampler -->|Yes| Loop["periodic rendered sampling"]
-  Sampler -->|No| Done
+  ApplyPage --> Done
+  HostFallback --> Done
+  Unknown --> Done
 ```
 
 ## Color Sources
@@ -103,18 +101,26 @@ Source metadata is centralized in `scripts/theme-source-policy.js`; ordering dec
 | `host-cache` | cache fallback | maybe | 4 | Rendered only when its `cachedSource` was rendered; Boost accepts it only when `cachedSource` was pixel-derived. |
 | `body` / `html` | weak semantic | no | 3 | Useful fallback, but prone to blink when later visual samples arrive. |
 | `document-canvas` | weak semantic | no | 2 | Last document-level fallback before chrome fallback. |
-| `sampler` | visual fallback | yes | 1 | Legacy periodic snapshot path. |
+| `sampler` | visual fallback | yes | 1 | Legacy source classification. Current snapshots use `pixel-top-edge`. |
 | `chrome-contrast-fallback` / `toolbar-fallback` | chrome fallback | no | 1 / 0 | Keeps UI readable when no page signal is available. |
 
 ## Loading-time rendered updates
 
-The persistent frame samples after two animation frames on initialization and DOMContentLoaded, with a 100ms safety timeout if animation frames are suspended. While the document is loading and for three seconds after load/pageshow, MozAfterPaint triggers additional samples at most every 32ms (about 30 samples per second), allowing late-rendered page headers to replace an early color. No loading poll or scroll listener is added.
+The persistent frame samples after two animation frames on initialization and DOMContentLoaded, with a 100ms safety timeout if animation frames are suspended. While the document is loading and for three seconds after load/pageshow, MozAfterPaint triggers additional samples at most every 32ms (about 30 samples per second), allowing late-rendered page headers to replace an early color. Loading updates are event-driven.
 
 During loading, a newer pixel-derived candidate can replace an older pixel candidate at the same confidence. Lower-confidence semantic candidates still cannot displace confirmed rendered colors. If the frame cannot return pixels, both ordinary active tabs and visible split panes request a coalesced chrome snapshot of the top 8px. Full active-tab updates also request one snapshot independently of frame replies. When scroll offsets are unavailable, the snapshot captures the current viewport at half scale and reads its first four rows, rather than assuming a document offset of zero. Snapshot replies are guarded by request identity, document, URL and current visibility; newer frame messages invalidate older snapshots.
 
+## Optional periodic color checks
+
+`uc.blended-addressbar.periodic-theme-probe.enabled` is off by default. When enabled, one timer per focused, visible browser window requests an existing top-edge snapshot every two seconds for its selected, loaded page. Checks stop on blur, when the window is hidden, when the page is ineligible or loading, when the preference is turned off, and on unload. The snapshot path coalesces requests and discards results from canceled checks. Colors still pass through the same contrast, source arbitration, and CSS update logic.
+
+For a new navigation, optional checks wait for the top-level window's load stop and for browser progress to report that loading has ended. Enabling them configures the existing frame without requesting an immediate sample. A canceled optional snapshot cannot block a regular loading-time snapshot, including on reloads of the same URL.
+
+The selected page also gets a passive scroll listener. It samples the same top-edge pixels up to 10 times per second, or up to 20 times per second at 750 CSS pixels per second or faster. Scroll events share one pending check that reads the latest position, including after scrolling stops. The frame suppresses unchanged colors and limits chrome snapshot requests to one every 125 ms if it cannot read pixels. A check from a previous session is discarded when the selected page or preference changes. The frame removes the listener and cancels pending scroll work on disable or pagehide.
+
 ## Split-pane colors
 
-Visible dual-toolbar split panes attach the existing persistent frame sampler. Pixel-derived messages update only the matching pane; if a frame produces a semantic fallback, a chrome snapshot supplies the pane’s rendered color. Snapshot requests are coalesced per browser and discarded when the document, URL or pane membership changes. Each attached frame observes prefers-color-scheme changes independently, including in inactive visible panes. These events force one debounced message even if semantic metadata stays unchanged, so chrome can refresh its rendered fallback. No scroll listener or color polling is added.
+Visible dual-toolbar split panes attach the existing persistent frame sampler. Pixel-derived messages update only the matching pane; if a frame produces a semantic fallback, a chrome snapshot supplies the pane’s rendered color. Snapshot requests are coalesced per browser and discarded when the document, URL or pane membership changes. Each attached frame observes prefers-color-scheme changes independently, including in inactive visible panes. These events force one debounced message even if semantic metadata stays unchanged, so chrome can refresh its rendered fallback. Optional periodic and scroll checks follow the selected pane.
 
 Each pane commits its own background and readable foreground together. Its theme is cleared on URL changes and pixel caches are reused when available. The active toolbar keeps the existing arbitration policy. Per-pane controls occupy the native `browserstack` grid cell, with a margin reserving their row above the stack; browser elements keep their original parents. The native URL editor also keeps its parent: pane geometry supplies CSS coordinates while split mode is active. The collapsed original is hidden, and focus or Cmd/Ctrl+L reveals the real editor over the selected field. Resize and layout observers update its anchor; leaving split mode removes the override. Local copy and site-settings buttons select their browser before invoking the native action. A separate split-bars attribute collapses the shared toolbar wrapper and hides bookmarks while the rows exist, including while Glance is focused. The nav bar uses visibility rather than display removal so its native URL editor can remain visible and interactive. Collapsed wrapper containers ignore pointer events; the editor explicitly restores them while open so invisible toolbar boxes cannot cover pane controls. Toolbar and bookmark preferences are never changed.
 
@@ -139,9 +145,10 @@ Modifiers change which candidates are trusted and how quickly they can commit.
 | --- | --- |
 | Loading | Marks active load state and attaches the persistent frame when the new top-level document commits, then schedules an early `fastOnly` update and one settled update at load stop. Attaching at location change avoids binding the frame script to the previous document during `STATE_START`. The frame handles follow-up paint and `load`/`pageshow` samples. Neutral loading color is used only when no cache or retained color exists. Weak semantic fast colors are skipped during active loading, except preferred `theme-color`. |
 | Tab switch | Applies the exact selected tab and URL color immediately, then requests fresh page pixels. Broader page and same-host colors remain delayed fallbacks. Color transitions are enabled only while the selected page is actively loading; switching tabs clears the loading transition before applying the next tab's color. Equivalent color keys are no-ops to avoid needless chrome writes. |
+| Browser settings | `about:preferences` and its sections use an opaque reference palette. The system appearance selects `#FBFBFE` with `#272727` text in light mode, or `#282828` with `#DEDEDE` text in dark mode. |
 | Zen Boost | Detected through `#zen-site-data-icon-button[boosting]` in `blended-bar.uc.js`, then folded into `createResolveContext` as `boostActive`, `requireRendered`, and `requirePixel`. Boost changes clear active page cache, request a persistent rendered sample, and require pixel-derived sources such as `pixel-top-edge`, `pixel`, `sampler`, or host cache entries from those sources. Computed-style sources such as `top-visible`, `body`, `html`, and `theme-color` are ignored while Boost is active. |
 | Dark Reader | Detected through `--darkreader-neutral-background` and `--darkreader-neutral-text`. Treated as rendered for normal arbitration, but rejected when Boost requires actual pixels. |
-| Persistent frame | Sends top-edge pixel, theme-color, body/html, or ancestor top-visible samples when the page loads, mutates theme attributes/head metadata, or fires pageshow/load. It does not listen to scroll events. |
+| Persistent frame | Sends top-edge pixel, theme-color, body/html, or ancestor top-visible samples when the page loads, mutates theme attributes/head metadata, or fires pageshow/load. |
 | Foreground stability | Background and foreground are applied together. Early candidates can reuse a stable readable foreground to avoid addressbar text blinking before samples catch up. |
 | Native window tint | Applies a mixed page color to Zen background variables without replacing Zen's primary/text variables. |
 
@@ -213,7 +220,7 @@ The resolver can then be a small policy matrix instead of scattered booleans:
 | Loading with weak semantic source | Defer or ignore `body`, `html`, and `document-canvas` until stable. |
 | Boost active | Rendered-only mode: accept visual pixel/top-visible/Dark Reader/rendered cache; reject non-rendered semantic and broad host fallbacks. |
 | Settled page | Allow semantic preferred sources and rendered sources, but use hysteresis so small or lower-confidence changes do not disturb the UI. |
-| Scroll/sticky header | Do not update the adaptive header from scroll alone. Keep the previous color until load, pageshow, metadata/theme mutation, Boost, or navigation changes the candidate set. |
+| Scroll/sticky header | Recheck the rendered top edge during scroll when periodic color checks are enabled on the selected page. |
 
 ### Remaining Simplification Targets
 

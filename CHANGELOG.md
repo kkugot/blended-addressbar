@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.8.7 - 2026-12-13
+
+- Keep an address bar attached to each Split View pane in Zen 1.26b when the panes are temporarily hidden during layout.
+
+## 1.8.6 - 2026-12-06
+
+- Start optional periodic and scroll color checks after the full page load. Keep the existing loading-time color updates independent of the setting.
+
+## 1.8.5 - 2026-12-06
+
+- Match the settings address bar to the reference colors for light and dark system appearances.
+
+## 1.8.4 - 2026-12-05
+
+- Use the system canvas and text colors for an opaque address bar on browser settings pages.
+
+## 1.8.3 - 2026-12-05
+
+- Add optional color checks for the active page after it loads. Checks run every two seconds at rest and speed up with scrolling. They are off by default and pause when the browser window loses focus.
+- Add a switch to hide the close, minimize, and maximize buttons.
+- Group Sine settings by what they change and move three rarely used loading-indicator options to `about:config`.
+
 ## 1.8.2 - 2026-12-04
 
 - Match the Translation icon and active language badge to the adaptive address bar colors.

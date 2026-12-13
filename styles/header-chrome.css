@@ -1,3 +1,9 @@
+@media (-moz-bool-pref: "uc.blended-addressbar.window-controls.hidden") {
+    :root[windowtype="navigator:browser"] :is(#navigator-toolbox, #zen-appcontent-navbar-wrapper, #titlebar, #zen-sidebar-top-buttons) .titlebar-buttonbox-container {
+        display: none !important;
+    }
+}
+
 :root:not([zen-single-toolbar="true"]):where(:not([zen-little-window])) {
     #navigator-toolbox[tabs-hidden],
     &:has(#navigator-toolbox[tabs-hidden]) #zen-sidebar-top-buttons-customization-target {

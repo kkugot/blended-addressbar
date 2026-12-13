@@ -36,7 +36,7 @@ Do not register `frame.js`, helper scripts, or imported styles as new manifest e
 - Keep exact tab and page colors in memory only. Do not add cross-session color persistence.
 - Keep the bounded page cache keyed by origin and pathname. Preserve its least-recently-used behavior.
 - Keep active-tab updates coalesced through `requestAnimationFrame` with the timeout fallback.
-- Do not restore repeated loading polls or scroll-driven color sampling.
+- Do not restore repeated loading polls. Scroll-driven sampling belongs to the default-off periodic color check and runs only on the selected, loaded page.
 - Keep the persistent frame sampler as the main dynamic page signal.
 - While Zen Boost is active, accept pixel-derived colors only. Reject semantic and computed-style fallbacks.
 - Centralize new source metadata in `scripts/theme-source-policy.js`. Do not scatter source rankings through callers.
